@@ -1,5 +1,10 @@
-int width = 4;
-int height = 3;
+const int width = 4;
+const int height = 3;
+
+string[,] roomItems = new string[height, width];
+roomItems[0, 0] = "маленький ключ";
+roomItems[2, 1] = "аптечка";
+roomItems[2, 3] = "ключ от главных ворот";
 
 int maxHp = 10;
 int hp = 10;
@@ -8,10 +13,11 @@ int py = 0;
 int score = 0;
 int turn = 0;
 
-bool hasSmallKey = false;
-bool hasMedkit = false;
+const int smallKeySlot = 0;
+const int medkitSlot = 1;
+const int gateKeySlot = 2;
+string[] inventory = new string[3];
 bool medkitUsed = false;
-bool hasGateKey = false;
 
 int gateX = 3;
 int gateY = 0;
@@ -57,9 +63,9 @@ Console.WriteLine("Команды: w/a/s/d - идти, осмотр, ждать,
 while (!isWin && !isLose && !isExit)
 {
     Console.WriteLine();
-    for (int y = 0; y < height; y++)
+    for (int y = 0; y < roomItems.GetLength(0); y++)
     {
-        for (int x = 0; x < width; x++)
+        for (int x = 0; x < roomItems.GetLength(1); x++)
         {
             if (x == px && y == py)
             {
@@ -92,9 +98,48 @@ while (!isWin && !isLose && !isExit)
     Console.WriteLine("И - игрок, О - охранник, В - ворота, | - запертая дверь");
     Console.WriteLine($"Ход: {turn}  HP: {hp}/{maxHp}  Счёт: {score}  Позиция: ({px}, {py})");
 
+    Console.WriteLine("Инвентарь:");
+    for (int i = 0; i < inventory.Length; i++)
+    {
+        if (string.IsNullOrWhiteSpace(inventory[i]))
+        {
+            Console.WriteLine($"{i + 1}. Пусто");
+        }
+        else if (i == medkitSlot && medkitUsed)
+        {
+            Console.WriteLine($"{i + 1}. {inventory[i]} (использована)");
+        }
+        else
+        {
+            Console.WriteLine($"{i + 1}. {inventory[i]}");
+        }
+    }
+
     Console.Write("> ");
     string input = Console.ReadLine();
+    if (input == null)
+    {
+        isExit = true;
+        break;
+    }
+
     string command = input.Trim().ToLower();
+    string[] commandParts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    if (commandParts.Length == 1)
+    {
+        command = commandParts[0];
+    }
+    else if (commandParts.Length == 2)
+    {
+        if (commandParts[0] == "открыть" && commandParts[1] == "ворота")
+        {
+            command = "открыть";
+        }
+        else if (commandParts[0] == "использовать" && commandParts[1] == "аптечку")
+        {
+            command = "аптечка";
+        }
+    }
 
     bool actionDone = false;
     int newX = px;
@@ -121,21 +166,27 @@ while (!isWin && !isLose && !isExit)
 
         case "осмотр":
             actionDone = true;
-            if (px == 0 && py == 0 && !hasSmallKey)
+            if (px < 0 || px >= roomItems.GetLength(1) || py < 0 || py >= roomItems.GetLength(0))
             {
-                hasSmallKey = true;
+                Console.WriteLine("Такой комнаты нет.");
+                break;
+            }
+            string item = roomItems[py, px];
+            if (item == "маленький ключ" && string.IsNullOrWhiteSpace(inventory[smallKeySlot]))
+            {
+                inventory[smallKeySlot] = item;
                 score = score + 10;
                 Console.WriteLine("Ты нашёл маленький ключ! (+10 очков)");
             }
-            else if (px == 1 && py == 2 && !hasMedkit)
+            else if (item == "аптечка" && string.IsNullOrWhiteSpace(inventory[medkitSlot]))
             {
-                hasMedkit = true;
+                inventory[medkitSlot] = item;
                 score = score + 10;
                 Console.WriteLine("Ты нашёл аптечку! (+10 очков)");
             }
-            else if (px == 3 && py == 2 && !hasGateKey)
+            else if (item == "ключ от главных ворот" && string.IsNullOrWhiteSpace(inventory[gateKeySlot]))
             {
-                hasGateKey = true;
+                inventory[gateKeySlot] = item;
                 score = score + 20;
                 Console.WriteLine("Ты нашёл ключ от главных ворот! (+20 очков)");
             }
@@ -146,7 +197,7 @@ while (!isWin && !isLose && !isExit)
             break;
 
         case "аптечка":
-            if (!hasMedkit)
+            if (string.IsNullOrWhiteSpace(inventory[medkitSlot]))
             {
                 Console.WriteLine("У тебя нет аптечки.");
             }
@@ -177,7 +228,7 @@ while (!isWin && !isLose && !isExit)
             {
                 Console.WriteLine("Здесь нет ворот.");
             }
-            else if (!hasGateKey)
+            else if (string.IsNullOrWhiteSpace(inventory[gateKeySlot]))
             {
                 Console.WriteLine("Ворота заперты. Нужен ключ от главных ворот.");
             }
@@ -210,7 +261,7 @@ while (!isWin && !isLose && !isExit)
         {
             Console.WriteLine("Слева стена, туда нельзя.");
         }
-        else if (newX >= width)
+        else if (newX >= roomItems.GetLength(1))
         {
             Console.WriteLine("Справа стена, туда нельзя.");
         }
@@ -218,11 +269,11 @@ while (!isWin && !isLose && !isExit)
         {
             Console.WriteLine("Сверху стена, туда нельзя.");
         }
-        else if (newY >= height)
+        else if (newY >= roomItems.GetLength(0))
         {
             Console.WriteLine("Снизу стена, туда нельзя.");
         }
-        else if (px == 1 && newX == 2 && !hasSmallKey)
+        else if (px == 1 && newX == 2 && string.IsNullOrWhiteSpace(inventory[smallKeySlot]))
         {
             Console.WriteLine("Дверь заперта. Нужен маленький ключ.");
         }
@@ -256,9 +307,9 @@ while (!isWin && !isLose && !isExit)
             gx = 1;
             guardLeft = false;
         }
-        else if (gx >= width)
+        else if (gx >= roomItems.GetLength(1))
         {
-            gx = width - 2;
+            gx = roomItems.GetLength(1) - 2;
             guardLeft = true;
         }
 
@@ -295,7 +346,7 @@ while (!isWin && !isLose && !isExit)
     {
         isLose = true;
     }
-    else if (gateOpened && hasGateKey && px == gateX && py == gateY)
+    else if (gateOpened && !string.IsNullOrWhiteSpace(inventory[gateKeySlot]) && px == gateX && py == gateY)
     {
         isWin = true;
     }
